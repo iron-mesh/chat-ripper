@@ -1,9 +1,11 @@
 from abc import ABCMeta, abstractmethod
 from typing import Optional
 
+from PySide6.QtCore import QObject, Signal
+
 from .types import ChatInfo, DataStats, ChatStats, Message
 
-class DataHandlerBase(metaclass=ABCMeta):
+class DataHandlerBase( QObject):
     """Loader and processor of conversation data.
 
     Loads data from the specified folder, provides statistics about the
@@ -12,11 +14,12 @@ class DataHandlerBase(metaclass=ABCMeta):
 
     Attributes:
         provider_name(str): name of the LLM data provider, for example, Deepseek
+        chat_stats_changed: This signal notifies the chat stats is changed
     """
     
     provider_name = "Unnamed DataHandler"
+    chat_stats_changed = Signal()
 
-    @abstractmethod
     def __init__(self, data_path: str) -> None:
         """
         Initializes the instance and loads data from the given folder.
@@ -28,9 +31,8 @@ class DataHandlerBase(metaclass=ABCMeta):
             WrongDataVersion: If the data is recognized but version is not supported
             LoadingError: If the handler cannot process input data
         """
-        raise NotImplementedError
+        super().__init__(None)
 
-    @abstractmethod
     def get_data_stats(self) -> DataStats:
         """
         Returns information about the imported data.
@@ -40,7 +42,6 @@ class DataHandlerBase(metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    @abstractmethod
     def get_chat_list(self) -> list[ChatInfo]:
         """
         Returns the list of chats.
@@ -50,7 +51,6 @@ class DataHandlerBase(metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    @abstractmethod
     def load_chat(self, index: int) -> ChatStats:
         """
         Loads the chat at the specified index.
@@ -68,7 +68,6 @@ class DataHandlerBase(metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    @abstractmethod
     def get_chat_stats(self) -> ChatStats:
         """
         Returns the statistics of the currently loaded chat.
@@ -81,7 +80,6 @@ class DataHandlerBase(metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    @abstractmethod
     def get_loaded_chat_index(self) -> int:
         """
         Returns the index of the currently loaded chat.
@@ -94,7 +92,6 @@ class DataHandlerBase(metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    @abstractmethod
     def get_message(self, msg_index: int) -> Message:
         """
         Returns the message at the specified index.
@@ -113,7 +110,6 @@ class DataHandlerBase(metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    @abstractmethod
     def extract_message_thread(self, msg_index: int) -> list[Message]:
         """
         Returns the list of messages in the thread ending with the message at specified index.
@@ -131,7 +127,6 @@ class DataHandlerBase(metaclass=ABCMeta):
         """
         raise NotImplementedError
 
-    @abstractmethod
     def get_message_thread(self) -> Optional[list[Message]]:
         """
         Returns the list of messages in the thread extracted earlier.

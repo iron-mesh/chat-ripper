@@ -27,6 +27,7 @@ import importlib
 import json
 import os
 import shutil
+import sys
 import tempfile
 import traceback
 import urllib
@@ -44,17 +45,16 @@ from PyUB.utils import retranslate_nested_langconstants
 from . import settings_manager as sm
 from .. import manager_config as mconfig
 from ..view import chat_views
-from ..view import langconsts as lc
 from ..view.fragments_widget import FragmentsWidget
 from ..view.main_widget import MainWidget
 from ..view.select_chats_dialog import SelectChatsDialog
 from ..view.select_msg_dialog import SelectMsgDialog
-from ... import customviews
-from ...config import Config
+from .... import customviews
+from ....config import Config
 from ...datahandlers import all_handlers
 from ...hcore import DataHandlerBase
-from ...hcore.chatviewbase import ChatViewBase
 from ...hcore.exceptions import WrongDataVersion, LoadingError
+
 
 main_widget = MainWidget.instance() if MainWidget.instance() is not None else MainWidget()
 helper = Helper()
@@ -62,6 +62,11 @@ temp_webpages = {}
 temp_directory = None
 custom_view_modules = {}
 data_handler: Optional[DataHandlerBase] = None
+
+sys.path.insert(0, helper.plugin_dir_abspath())
+from core.hcore.chatviewbase import ChatViewBase
+from core.manager.view import langconsts as lc
+sys.path.remove(helper.plugin_dir_abspath())
 
 def _on_load_data(req_type: MainWidget.LoadRequest):
     global main_widget, temp_directory
@@ -135,6 +140,7 @@ def _load_from_dir(path: str) -> None:
     global data_handler
     if data_handler:
         data_handler.prepare_remove()
+        data_handler.deleteLater()
         data_handler = None
 
     for handler in all_handlers:
@@ -174,6 +180,7 @@ def _load_from_dir(path: str) -> None:
 
     _on_chat_changed()
     main_widget.data_stats = data_handler.get_data_stats()
+    data_handler.chat_stats_changed.connect(main_widget.update_stats_view)
 
 def _on_chat_changed():
     chat_index = main_widget.ui.chat_list_comboBox.currentIndex()

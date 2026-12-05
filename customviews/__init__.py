@@ -22,9 +22,10 @@ def import_modules() -> ImportReport:
     report = ImportReport()
 
     custom_view_modules_dir_path = os.path.dirname(__file__)
+    core_dir = helper.plugin_dir_abspath()
 
     sys.path.insert(0, custom_view_modules_dir_path)
-    sys.path.insert(0, helper.plugin_dir_abspath())
+    sys.path.insert(0, core_dir)
 
     for entry in os.scandir(custom_view_modules_dir_path):
         if not (entry.is_file() and entry.name.endswith(".py") and entry.name != "__init__.py"):
@@ -42,9 +43,8 @@ def import_modules() -> ImportReport:
                 _custom_view_modules[mod_name] = importlib.import_module(mod_name)
             except Exception as e:
                 report.trouble_modules.append(mod_name)
-                raise
     sys.path.remove(custom_view_modules_dir_path)
-    sys.path.remove(helper.plugin_dir_abspath())
+    sys.path.remove(core_dir)
     view_modules = list(_custom_view_modules.values())
     report.is_success = True if len(report.trouble_modules) == 0 else False
     return report

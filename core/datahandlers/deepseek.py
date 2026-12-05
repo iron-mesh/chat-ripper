@@ -27,18 +27,20 @@ from datetime import datetime
 from functools import wraps
 from typing import Optional
 
-from PySide6.QtCore import QThread
+from PySide6.QtCore import QThread, Signal
 from deepseek_tokenizer import ds_token
 
-from ..config import Config
-from ..hcore import DataHandlerBase
-from ..hcore.exceptions import *
-from ..hcore.types import *
-from ..hcore.utils import word_count
+from config import Config
+from core.hcore import DataHandlerBase
+from core.hcore.exceptions import *
+from core.hcore.types import *
+from core.hcore.utils import word_count
 
 supported_export_format_version = 3
 
+
 class _Calculator(QThread):
+    chat_stats_changed = Signal()
 
     def __init__(self, msg_thread: list[Message], chat_stats: ChatStats, parent = None):
         super().__init__(parent)
@@ -51,35 +53,37 @@ class _Calculator(QThread):
 
     def run(self):
         self._is_interrupted = False
+        stats = self._chat_stats
+        stats.reset_signal_int_values()
 
-        self._chat_stats.thread_msg_count.value = len(self._message_thread)
-        self._chat_stats.thread_msg_count.status = SignalInt.Status.COMPLETED
+        stats.thread_msg_count.value = len(self._message_thread)
+        stats.thread_msg_count.status = SignalInt.Status.COMPLETED
 
         do_calculate_chars = Config.calculate_chars.value
         do_calculate_words = Config.calculate_words.value
         do_calculate_tokens = Config.calculate_tokens.value
         
         def set_status(status: SignalInt.Status):
-            self._chat_stats.msg_thread_files_token_count.value = status
-            self._chat_stats.msg_thread_files_size_bytes.value = status
+            stats.msg_thread_files_token_count.value = status
+            stats.msg_thread_files_size_bytes.value = status
             if do_calculate_chars:
-                self._chat_stats.msg_thread_char_count_requests.status = status
-                self._chat_stats.msg_thread_char_count_responses.status = status
+                stats.msg_thread_char_count_requests.status = status
+                stats.msg_thread_char_count_responses.status = status
     
             if do_calculate_words:
-                self._chat_stats.msg_thread_word_count_requests.status = status
-                self._chat_stats.msg_thread_word_count_responses.status = status
+                stats.msg_thread_word_count_requests.status = status
+                stats.msg_thread_word_count_responses.status = status
     
             if do_calculate_tokens:
-                self._chat_stats.msg_thread_token_count_requests.status = status
-                self._chat_stats.msg_thread_token_count_responses.status = status
+                stats.msg_thread_token_count_requests.status = status
+                stats.msg_thread_token_count_responses.status = status
         
         if not any([do_calculate_chars, do_calculate_words, do_calculate_tokens]):
             return 
         
         set_status(SignalInt.Status.EVALUATION)
-        self._chat_stats.block_handler_exec(True)
-        stats = self._chat_stats
+
+        self.chat_stats_changed.emit()
 
         processing_fragment_types = {Message.Fragment.Type.REQUEST,
                                      Message.Fragment.Type.RESPONSE,
@@ -114,17 +118,17 @@ class _Calculator(QThread):
                 if fragment.type == Message.Fragment.Type.FILES:
                     for file in fragment.files:
                         stats.msg_thread_files_size_bytes.value += file.size
-                        stats.msg_thread_files_size_bytes.value += file.token_usage
+                        stats.msg_thread_files_token_count.value += file.token_usage
 
-
-        self._chat_stats.block_handler_exec(False)
         set_status(SignalInt.Status.COMPLETED)
+        self.chat_stats_changed.emit()
 
 
 class DeepseekDataHandler(DataHandlerBase):
     provider_name = "DeepSeek"
 
     def __init__(self, data_path: str) -> None:
+        super().__init__(data_path)
         schema = {'chat_sessions', 'chat_session_index.json', 'manifest.json', 'user.json'}
         if not schema.issubset(set(e.name for e in os.scandir(data_path))):
             raise LoadingError(f"Cannot load data from [{data_path}]")
@@ -155,7 +159,7 @@ class DeepseekDataHandler(DataHandlerBase):
         return DataStats(
             path = self._source_dir_path,
             chat_count=len(self._chat_index),
-            provider=self.provider_name # todo add other fields
+            provider=self.provider_name
         )
 
     def get_chat_list(self) -> list[ChatInfo]:
@@ -257,7 +261,7 @@ class DeepseekDataHandler(DataHandlerBase):
                         res_fragment.files.append(
                             res_fragment.File(
                                 type = res_fragment.File.Type.IMAGE if file["is_image"] else res_fragment.File.Type.OTHER,
-                                path=file["export_path"],
+                                absolute_path=os.path.normpath(self._source_dir_path + os.sep + file["export_path"]),
                                 size=file["file_size"],
                                 token_usage=file["token_usage"]
                             )
@@ -284,6 +288,7 @@ class DeepseekDataHandler(DataHandlerBase):
         self._msg_thread = result
 
         self._calculator = _Calculator(self._msg_thread, self._chat_stats)
+        self._calculator.chat_stats_changed.connect(self.chat_stats_changed)
         self._calculator.finished.connect(self._on_calculation_finished)
         self._calculator.start()
 
@@ -299,6 +304,3 @@ class DeepseekDataHandler(DataHandlerBase):
     @_ensure(thread_stopped = True)
     def prepare_remove(self):
         pass
-
-
-

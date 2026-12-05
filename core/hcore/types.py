@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field, fields
 from datetime import datetime
 from enum import Enum, IntEnum
-from typing import Callable, Optional
+from typing import Callable, Optional, Any
 
 __all__ = ["DataStats", "Message", "ChatStats", "ChatInfo", "SignalInt"]
 
@@ -10,8 +10,6 @@ class DataStats:
     path: str
     chat_count: int = 0
     provider: Optional[str] = None
-    user_name: Optional[str] = None
-    avatar_url: Optional[str] = None
 
 @dataclass
 class Message:
@@ -51,17 +49,19 @@ class Message:
             type: Type = Type.OTHER
             size: int = -1
             token_usage: int = -1
-            path: str | None = None
+            absolute_path: str | None = None
 
         type: Type = Type.REQUEST
         text: str = None
         read_source: ReadSource = None
         search_result: list[SearchResultItem] = field(default_factory=list)
         files: list[File] = field(default_factory=list)
+        metadata: Any = None
 
     sender: Sender = Sender.USER
     inserted_datetime: datetime = field(default_factory=datetime.now)
     fragments: list[Fragment] = field(default_factory=list)
+    metadata: Any = None
 
 @dataclass
 class BaseData:
@@ -115,6 +115,12 @@ class ChatStats(BaseData):
     updated_datetime: datetime = None
     title: Optional[str] = None
     pinned: Optional[bool] = None
+
+    def reset_signal_int_values(self):
+        for f in fields(self):
+            attr = getattr(self, f.name)
+            if isinstance(attr, SignalInt):
+                attr.value = 0
 
     def __post_init__(self):
         super().__post_init__()

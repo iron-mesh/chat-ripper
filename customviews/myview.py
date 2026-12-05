@@ -1,6 +1,6 @@
-from hcore import ChatViewBase
-from hcore.types import Message
-from manager.view import langconsts as lc
+from core.hcore import ChatViewBase
+from core.hcore.types import Message
+from core.manager.view import langconsts as lc
 
 
 class MyView(ChatViewBase):

@@ -10,7 +10,7 @@ class MyPlugin(Plugin):
 
     @classmethod
     def gui(cls) -> QWidget:
-        from .manager.presenter import manager
+        from .core.manager.presenter import manager
         return manager.main_widget
 
     @classmethod

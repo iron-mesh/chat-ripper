@@ -1,6 +1,6 @@
 
 from PyUB.Types.Properties import PropertyContainer, BoolProperty, ComboBoxProperty, FilePathProperty
-from .manager.view import langconsts as lc
+from .core.manager.view import langconsts as lc
 
 
 class Config(PropertyContainer):

@@ -18,19 +18,23 @@
 #  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 #  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 #  SOFTWARE.
+import sys
 from enum import IntEnum
 from typing import Optional
+from dataclasses import fields
 
 from PySide6.QtCore import Signal, QStringListModel
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QWidget, QMenu
 
-from PyUB.Types import LangConstant
+from PyUB.Types import LangConstant, Helper
 from PyUB.bases import Singleton
-from . import langconsts as lc
 from .forms.ui_main_widget import Ui_Form
 from ...hcore.types import DataStats, ChatStats, SignalInt
 
+sys.path.insert(0, Helper().plugin_dir_abspath())
+from core.manager.view import langconsts as lc
+sys.path.remove(Helper().plugin_dir_abspath())
 
 class MainWidget(Singleton, QWidget):
 
@@ -75,7 +79,7 @@ class MainWidget(Singleton, QWidget):
         )
         menu.popup(QCursor.pos())
 
-    def _update_stats_view(self):
+    def update_stats_view(self):
         if not (self._chat_stats and self._data_stats):
             return
 
@@ -119,17 +123,26 @@ class MainWidget(Singleton, QWidget):
                   signal_int2.status == SignalInt.Status.COMPLETED):
                 lines.append(f">**{label}**: *{int2text(signal_int.value + signal_int2.value)}*")
 
-        lines.append(f"\n**{lc.REQUESTS}**")
+        show_responses = any(getattr(stats, f.name).status != SignalInt.Status.HIDDEN\
+               for f in fields(stats) if f.name.endswith("_requests"))
+        if show_responses:
+            lines.append(f"\n**{lc.REQUESTS}**")
+
         output_signal_int(lines, lc.TOKENS, stats.msg_thread_token_count_requests)
         output_signal_int(lines, lc.WORDS, stats.msg_thread_word_count_requests)
         output_signal_int(lines, lc.CHARACTERS, stats.msg_thread_char_count_requests)
 
-        lines.append(f"\n**{lc.RESPONSES}**")
+        show_requests = any(getattr(stats, f.name).status != SignalInt.Status.HIDDEN \
+               for f in fields(stats) if f.name.endswith("_responses"))
+        if show_requests:
+            lines.append(f"\n**{lc.RESPONSES}**")
+
         output_signal_int(lines, lc.TOKENS, stats.msg_thread_token_count_responses)
         output_signal_int(lines, lc.WORDS, stats.msg_thread_word_count_responses)
         output_signal_int(lines, lc.CHARACTERS, stats.msg_thread_char_count_responses)
 
-        lines.append(f"\n**{lc.TOTAL}**")
+        if show_responses or show_requests:
+            lines.append(f"\n**{lc.TOTAL}**")
         output_signal_int_sum(lines, lc.TOKENS,
                               stats.msg_thread_token_count_responses,
                               stats.msg_thread_token_count_requests)
@@ -147,8 +160,6 @@ class MainWidget(Singleton, QWidget):
                 lines.append(f"**{lc.DIRECTORY}**: {self.data_stats.path}")
             if self.data_stats.chat_count:
                 lines.append(f"**{lc.TOTAL_CHATS}**: {int2text(self.data_stats.chat_count)}")
-            if self.data_stats.user_name:
-                lines.append(f"**{lc.USER}**: {self.data_stats.user_name}")
             if self.data_stats.provider:
                 lines.append(f"**{lc.PROVIDER}**: {self.data_stats.provider}")
 
@@ -158,7 +169,7 @@ class MainWidget(Singleton, QWidget):
 
     def retranslate(self):
         self.ui.retranslateUi(self)
-        self._update_stats_view()
+        self.update_stats_view()
 
     @property
     def data_stats(self) -> Optional[DataStats]:
@@ -167,7 +178,7 @@ class MainWidget(Singleton, QWidget):
     @data_stats.setter
     def data_stats(self, data_stats: DataStats):
         self._data_stats = data_stats
-        self._update_stats_view()
+        self.update_stats_view()
 
     @property
     def chat_stats(self) -> Optional[ChatStats]:
@@ -176,7 +187,7 @@ class MainWidget(Singleton, QWidget):
     @chat_stats.setter
     def chat_stats(self, chat_stats: ChatStats):
         self._chat_stats = chat_stats
-        self._update_stats_view()
+        self.update_stats_view()
 
     @property
     def recent_list_model(self) -> QStringListModel:
