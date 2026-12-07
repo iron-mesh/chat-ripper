@@ -1,9 +1,7 @@
-from abc import ABCMeta, abstractmethod
 from typing import Optional
-
 from PySide6.QtCore import QObject, Signal
+from core.hcore.types import ChatInfo, DataStats, ChatStats, Message
 
-from .types import ChatInfo, DataStats, ChatStats, Message
 
 class DataHandlerBase( QObject):
     """Loader and processor of conversation data.
@@ -13,11 +11,9 @@ class DataHandlerBase( QObject):
     chat and their threads.
 
     Attributes:
-        provider_name(str): name of the LLM data provider, for example, Deepseek
         chat_stats_changed: This signal notifies the chat stats is changed
     """
-    
-    provider_name = "Unnamed DataHandler"
+
     chat_stats_changed = Signal()
 
     def __init__(self, data_path: str) -> None:

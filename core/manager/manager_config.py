@@ -25,6 +25,7 @@
 """
 Global configs for manager
 """
+from typing import Final
 
-temp_dir_prefix = "llm_reader_"
-recents_list_length = 10
+TEMP_DIR_PREFIX: Final = "llm_reader_"
+RECENTS_LIST_LENGTH: Final = 10

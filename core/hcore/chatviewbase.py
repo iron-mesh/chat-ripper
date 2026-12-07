@@ -2,9 +2,9 @@ from abc import ABC, abstractmethod
 from enum import IntEnum
 from typing import Iterable
 
-from .types import Message
+from core.hcore.types import Message
 from PyUB.Types import  LangConstant
-from ..manager.view import langconsts as lc
+from core.manager.view import langconsts as lc
 
 
 class ChatViewBase(ABC):

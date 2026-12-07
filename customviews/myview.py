@@ -24,7 +24,7 @@ class MyView(ChatViewBase):
                      <summary>{lc.THINKING}</summary>\
                      <p>{fragment.text}</p>\
                      </details>"
-                case Message.Fragment.Type.SEARCHING:
+                case Message.Fragment.Type.SEARCH:
                     if fragment.search_result:
                         text += f"<details>\
                                  <summary>{lc.SEARCH}</summary>\

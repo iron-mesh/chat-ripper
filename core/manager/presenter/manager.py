@@ -27,7 +27,6 @@ import importlib
 import json
 import os
 import shutil
-import sys
 import tempfile
 import traceback
 import urllib
@@ -40,21 +39,20 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QMenu
 
+import customviews
 from PyUB.Types import Helper
 from PyUB.utils import retranslate_nested_langconstants
-from . import settings_manager as sm
-from .. import manager_config as mconfig
-from ..view import chat_views
-from ..view.fragments_widget import FragmentsWidget
-from ..view.main_widget import MainWidget
-from ..view.select_chats_dialog import SelectChatsDialog
-from ..view.select_msg_dialog import SelectMsgDialog
-from .... import customviews
-from ....config import Config
-from ...datahandlers import all_handlers
-from ...hcore import DataHandlerBase
-from ...hcore.exceptions import WrongDataVersion, LoadingError
-
+from config import Config
+from core.datahandlers import all_handlers
+from core.hcore import DataHandlerBase
+from core.hcore.exceptions import WrongDataVersion, LoadingError
+from core.manager import manager_config as mconfig
+from core.manager.presenter import settings_manager as sm
+from core.manager.view import chat_views
+from core.manager.view.fragments_widget import FragmentsWidget
+from core.manager.view.main_widget import MainWidget
+from core.manager.view.select_chats_dialog import SelectChatsDialog
+from core.manager.view.select_msg_dialog import SelectMsgDialog
 
 main_widget = MainWidget.instance() if MainWidget.instance() is not None else MainWidget()
 helper = Helper()
@@ -63,10 +61,9 @@ temp_directory = None
 custom_view_modules = {}
 data_handler: Optional[DataHandlerBase] = None
 
-sys.path.insert(0, helper.plugin_dir_abspath())
 from core.hcore.chatviewbase import ChatViewBase
 from core.manager.view import langconsts as lc
-sys.path.remove(helper.plugin_dir_abspath())
+
 
 def _on_load_data(req_type: MainWidget.LoadRequest):
     global main_widget, temp_directory
@@ -83,7 +80,7 @@ def _on_load_data(req_type: MainWidget.LoadRequest):
         if Config.archive_unpacking_place.value == 0: # temporary folder
             if not temp_directory:
                 try:
-                    temp_directory = tempfile.mkdtemp(prefix=mconfig.temp_dir_prefix)
+                    temp_directory = tempfile.mkdtemp(prefix=mconfig.TEMP_DIR_PREFIX)
                 except:
                     QMessageBox.warning(main_widget,
                                         f"{lc.ERROR}!",

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'main_widget - LLMReaderorFttB.ui'
+## Form generated from reading UI file 'main_widget - LLMReaderEtNiua.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.11.2
 ##
@@ -164,6 +164,7 @@ class Ui_Form(object):
         self.verticalLayout_2.setContentsMargins(0, 0, 0, 0)
         self.chat_text_plain_text = QPlainTextEdit(self.plaintext)
         self.chat_text_plain_text.setObjectName(u"chat_text_plain_text")
+        self.chat_text_plain_text.setReadOnly(True)
         self.chat_text_plain_text.setPlainText(u"")
 
         self.verticalLayout_2.addWidget(self.chat_text_plain_text)
@@ -176,6 +177,7 @@ class Ui_Form(object):
         self.verticalLayout_5.setContentsMargins(0, 0, 0, 0)
         self.chat_text_rich_text = QTextEdit(self.richtext)
         self.chat_text_rich_text.setObjectName(u"chat_text_rich_text")
+        self.chat_text_rich_text.setReadOnly(True)
         self.chat_text_rich_text.setOverwriteMode(False)
 
         self.verticalLayout_5.addWidget(self.chat_text_rich_text)
@@ -261,7 +263,7 @@ class Ui_Form(object):
         self.retranslateUi(Form)
 
         self.tabWidget.setCurrentIndex(0)
-        self.stackedWidget.setCurrentIndex(0)
+        self.stackedWidget.setCurrentIndex(2)
 
 
         QMetaObject.connectSlotsByName(Form)

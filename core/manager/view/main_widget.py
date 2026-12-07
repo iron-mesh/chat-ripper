@@ -31,10 +31,8 @@ from PyUB.Types import LangConstant, Helper
 from PyUB.bases import Singleton
 from .forms.ui_main_widget import Ui_Form
 from ...hcore.types import DataStats, ChatStats, SignalInt
-
-sys.path.insert(0, Helper().plugin_dir_abspath())
 from core.manager.view import langconsts as lc
-sys.path.remove(Helper().plugin_dir_abspath())
+
 
 class MainWidget(Singleton, QWidget):
 

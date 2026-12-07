@@ -23,7 +23,7 @@ class Message:
 
         class Type(Enum):
             REASONING = 0
-            SEARCHING = 1
+            SEARCH = 1
             FILES = 2
             REQUEST = 3
             READING = 4
@@ -31,37 +31,40 @@ class Message:
 
         @dataclass
         class ReadSource:
-            url: str = None
-            title: str = None
-            snippet: str = None
+            url: Optional[str] = None
+            title: Optional[str] = None
+            snippet: Optional[str] = None
 
         @dataclass
         class SearchResultItem:
-            url: str = None
-            title: str = None
-            snippet: str = None
+            url: Optional[str] = None
+            title: Optional[str] = None
+            snippet: Optional[str] = None
 
         @dataclass
         class File:
             class Type(Enum):
                 OTHER = 0
                 IMAGE = 1
+                SOUND = 2
+                VIDEO = 3
+                TEXT = 4
             type: Type = Type.OTHER
             size: int = -1
             token_usage: int = -1
-            absolute_path: str | None = None
+            absolute_path: Optional[str] = None
 
         type: Type = Type.REQUEST
-        text: str = None
-        read_source: ReadSource = None
+        text: Optional[str] = None
+        read_source: Optional[ReadSource] = None
         search_result: list[SearchResultItem] = field(default_factory=list)
         files: list[File] = field(default_factory=list)
-        metadata: Any = None
+        extra_data: Optional[Any] = None
 
     sender: Sender = Sender.USER
     inserted_datetime: datetime = field(default_factory=datetime.now)
     fragments: list[Fragment] = field(default_factory=list)
-    metadata: Any = None
+    extra_data: Optional[Any] = None
 
 @dataclass
 class BaseData:
@@ -109,6 +112,7 @@ class ChatStats(BaseData):
     msg_thread_char_count_responses: SignalInt = field(default_factory=SignalInt)
     msg_thread_files_size_bytes: SignalInt = field(default_factory=SignalInt)
     msg_thread_files_token_count: SignalInt = field(default_factory=SignalInt)
+    msg_thread_files_amount: SignalInt = field(default_factory=SignalInt)
     thread_msg_count: SignalInt = field(default_factory=SignalInt)
     total_msg_count: int = 0
     inserted_datetime: datetime = None
@@ -116,11 +120,13 @@ class ChatStats(BaseData):
     title: Optional[str] = None
     pinned: Optional[bool] = None
 
-    def reset_signal_int_values(self):
+    def reset_signal_int_values(self, hide_values = False):
         for f in fields(self):
             attr = getattr(self, f.name)
             if isinstance(attr, SignalInt):
                 attr.value = 0
+                if hide_values:
+                    attr.status = SignalInt.Status.HIDDEN
 
     def __post_init__(self):
         super().__post_init__()

@@ -22,18 +22,17 @@
 #    SOFTWARE.
 #  #
 import importlib
+import inspect
 import os
 import sys
 from inspect import isclass
 
-from PyUB.Types import Helper
 
 __all__ = ["all_handlers"]
 
 all_handlers = []
 handlers_modules_dir_path = str(os.path.dirname(__file__))
 
-sys.path.insert(0, Helper().plugin_dir_abspath())
 sys.path.insert(1, handlers_modules_dir_path)
 
 from core.hcore import DataHandlerBase
@@ -49,13 +48,12 @@ try:
             import_name = entry.name
 
         module = importlib.import_module(import_name)
-        for name, attr in vars(module):
-            if isclass(attr) and issubclass(attr, DataHandlerBase):
+        for name, attr in inspect.getmembers(module, inspect.isclass):
+            if issubclass(attr, DataHandlerBase) and attr is not DataHandlerBase:
                 all_handlers.append(attr)
 except Exception as e:
     raise e
 finally:
-    sys.path.remove(Helper().plugin_dir_abspath())
     sys.path.remove(handlers_modules_dir_path)
 
 

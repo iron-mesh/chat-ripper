@@ -54,31 +54,31 @@ class _Calculator(QThread):
     def run(self):
         self._is_interrupted = False
         stats = self._chat_stats
-        stats.reset_signal_int_values()
+        stats.reset_signal_int_values(True)
 
         stats.thread_msg_count.value = len(self._message_thread)
         stats.thread_msg_count.status = SignalInt.Status.COMPLETED
 
-        do_calculate_chars = Config.calculate_chars.value
-        do_calculate_words = Config.calculate_words.value
-        do_calculate_tokens = Config.calculate_tokens.value
+        do_count_chars = Config.calculate_chars.value
+        do_count_words = Config.calculate_words.value
+        do_count_tokens = Config.calculate_tokens.value
         
         def set_status(status: SignalInt.Status):
             stats.msg_thread_files_token_count.value = status
             stats.msg_thread_files_size_bytes.value = status
-            if do_calculate_chars:
+            if do_count_chars:
                 stats.msg_thread_char_count_requests.status = status
                 stats.msg_thread_char_count_responses.status = status
     
-            if do_calculate_words:
+            if do_count_words:
                 stats.msg_thread_word_count_requests.status = status
                 stats.msg_thread_word_count_responses.status = status
     
-            if do_calculate_tokens:
+            if do_count_tokens:
                 stats.msg_thread_token_count_requests.status = status
                 stats.msg_thread_token_count_responses.status = status
         
-        if not any([do_calculate_chars, do_calculate_words, do_calculate_tokens]):
+        if not any([do_count_chars, do_count_words, do_count_tokens]):
             return 
         
         set_status(SignalInt.Status.EVALUATION)
@@ -97,19 +97,19 @@ class _Calculator(QThread):
                 if fragment.type not in processing_fragment_types:
                     continue
 
-                if do_calculate_tokens:
+                if do_count_tokens:
                     if fragment.type == Message.Fragment.Type.REQUEST:
                         stats.msg_thread_token_count_requests.value += len(ds_token.encode(fragment.text))
                     elif fragment.type == Message.Fragment.Type.RESPONSE:
                         stats.msg_thread_token_count_responses.value += len(ds_token.encode(fragment.text))
 
-                if do_calculate_words:
+                if do_count_words:
                     if fragment.type == Message.Fragment.Type.REQUEST:
                         stats.msg_thread_word_count_requests.value += word_count(fragment.text)
                     elif fragment.type == Message.Fragment.Type.RESPONSE:
                         stats.msg_thread_word_count_responses.value += word_count(fragment.text)
 
-                if do_calculate_chars:
+                if do_count_chars:
                     if fragment.type == Message.Fragment.Type.REQUEST:
                         stats.msg_thread_char_count_requests.value += len(fragment.text)
                     elif fragment.type == Message.Fragment.Type.RESPONSE:
@@ -125,7 +125,7 @@ class _Calculator(QThread):
 
 
 class DeepseekDataHandler(DataHandlerBase):
-    provider_name = "DeepSeek"
+    _provider_name = "DeepSeek"
 
     def __init__(self, data_path: str) -> None:
         super().__init__(data_path)
@@ -159,11 +159,11 @@ class DeepseekDataHandler(DataHandlerBase):
         return DataStats(
             path = self._source_dir_path,
             chat_count=len(self._chat_index),
-            provider=self.provider_name
+            provider=self._provider_name
         )
 
     def get_chat_list(self) -> list[ChatInfo]:
-        return [ChatInfo(title=v["title"], pinned=v["pinned"]) for v in self._chat_index]
+        return [ChatInfo(title=chat["title"], pinned=chat["pinned"]) for chat in self._chat_index]
 
     def load_chat(self, index: int) -> ChatStats:
         req_chat_id = self._chat_index[index]["id"]
@@ -200,7 +200,7 @@ class DeepseekDataHandler(DataHandlerBase):
                     self._calculator.interrupt()
                     self._calculator.wait()
                 if chat_loaded and self._chat is None:
-                    raise ChatNotLoaded("No chat loaded!") #todo add thread
+                    raise ChatNotLoaded("No chat loaded!")
                 return func(self, *args, **kwargs)
 
             return wrapper
@@ -239,7 +239,7 @@ class DeepseekDataHandler(DataHandlerBase):
                     res_fragment.type = res_fragment.Type.REASONING
                     res_fragment.text = f["content"]
                 case "TOOL_SEARCH":
-                    res_fragment.type = res_fragment.Type.SEARCHING
+                    res_fragment.type = res_fragment.Type.SEARCH
                     for sr in f["results"]:
                         res_fragment.search_result.append(
                             res_fragment.SearchResultItem(

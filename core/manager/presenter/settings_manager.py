@@ -21,7 +21,7 @@ settings = QSettings(str(_path), QSettings.Format.IniFormat)
 def _save_settings():
     settings.setValue("splitter_sizes", _main_widget.ui.splitter.sizes())
     settings.setValue("msgs_per_fragment", _main_widget.ui.fragment_length_spinBox.value())
-    settings.setValue("recents", json.dumps(_main_widget.recent_list_model.stringList()[:mconfig.recents_list_length]))
+    settings.setValue("recents", json.dumps(_main_widget.recent_list_model.stringList()[:mconfig.RECENTS_LIST_LENGTH]))
     settings.sync()
 
 def _apply_settings():

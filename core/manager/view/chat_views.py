@@ -1,11 +1,8 @@
-from PyUB.Types import Helper
-import sys
 from . import langconsts as lc
 
-sys.path.insert(0, Helper().plugin_dir_abspath())
 from core.hcore.chatviewbase import ChatViewBase
 from core.hcore.types import Message
-sys.path.remove(Helper().plugin_dir_abspath())
+
 
 class ClearView(ChatViewBase):
     title = lc.PURE_TEXT
