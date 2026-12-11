@@ -11,7 +11,7 @@ class ClearView(ChatViewBase):
     def message_to_text(cls, message: Message) -> str:
         text = ""
         for fragment in message.fragments:
-            if fragment.type not in [Message.Fragment.Type.REQUEST, Message.Fragment.Type.RESPONSE]:
+            if fragment.type != Message.Fragment.Type.BODY:
                 continue
             if fragment.text:
                 text += fragment.text
@@ -34,13 +34,14 @@ class SimpleView(ChatViewBase):
     def message_to_text(cls, message: Message) -> str:
         text = ""
         for fragment in message.fragments:
-            match fragment.type:
-                case Message.Fragment.Type.REQUEST:
+            if fragment.type != Message.Fragment.Type.BODY:
+                continue
+
+            match message.sender:
+                case Message.Sender.USER:
                     text += f"<{lc.REQUEST}>"
-                case Message.Fragment.Type.RESPONSE:
+                case  Message.Sender.ASSISTANT:
                     text += f"<{lc.RESPONSE}>"
-                case _:
-                    continue
 
             text += "\n\n"
             if fragment.text:
@@ -65,13 +66,14 @@ class SimpleView2(SimpleView):
     def message_to_text(cls, message: Message) -> str:
         text = ""
         for fragment in message.fragments:
-            match fragment.type:
-                case Message.Fragment.Type.REQUEST:
+            if fragment.type != Message.Fragment.Type.BODY:
+                continue
+
+            match message.sender:
+                case Message.Sender.USER:
                     text += f"<{lc.REQUEST}>"
-                case Message.Fragment.Type.RESPONSE:
+                case Message.Sender.ASSISTANT:
                     text += f"<{lc.RESPONSE}>"
-                case _:
-                    continue
 
             text += "\n"
             if fragment.text:
@@ -87,13 +89,14 @@ class SimpleView3(SimpleView):
         text = ""
         dt_format = '%d.%m.%Y %H:%M:%S'
         for fragment in message.fragments:
-            match fragment.type:
-                case Message.Fragment.Type.REQUEST:
+            if fragment.type != Message.Fragment.Type.BODY:
+                continue
+
+            match message.sender:
+                case Message.Sender.USER:
                     text += f"<{lc.REQUEST} ({lc.INSERTED_AT}: {message.inserted_datetime.strftime(dt_format)})>"
-                case Message.Fragment.Type.RESPONSE:
+                case Message.Sender.ASSISTANT:
                     text += f"<{lc.RESPONSE} ({lc.INSERTED_AT}: {message.inserted_datetime.strftime(dt_format)})>"
-                case _:
-                    continue
 
             text += "\n"
             if fragment.text:
@@ -110,15 +113,16 @@ class SimpleHtmlView(ChatViewBase):
         text = ""
         dt_format = '%d.%m.%Y %H:%M:%S'
         for fragment in message.fragments:
-            match fragment.type:
-                case Message.Fragment.Type.REQUEST:
+            if fragment.type != Message.Fragment.Type.BODY:
+                continue
+
+            match message.sender:
+                case Message.Sender.USER:
                     text += f"<p class ='meta'>{lc.REQUEST_FROM} {message.inserted_datetime.strftime(dt_format)}</p>"
                     text += f"<p>{fragment.text}</p>"
-                case Message.Fragment.Type.RESPONSE:
+                case Message.Sender.ASSISTANT:
                     text += f"<p class ='meta'>{lc.RESPONSE_FROM} {message.inserted_datetime.strftime(dt_format)}</p>"
                     text += f"<p>{fragment.text}</p>"
-                case _:
-                    continue
 
         return text
 
@@ -160,13 +164,14 @@ class SimpleMDView(ChatViewBase):
     def message_to_text(cls, message: Message) -> str:
         text = ""
         for fragment in message.fragments:
-            match fragment.type:
-                case Message.Fragment.Type.REQUEST:
+            if fragment.type != Message.Fragment.Type.BODY:
+                continue
+
+            match message.sender:
+                case Message.Sender.USER:
                     text += f"**{lc.REQUEST}**"
-                case Message.Fragment.Type.RESPONSE:
+                case Message.Sender.ASSISTANT:
                     text += f"**{lc.RESPONSE}**"
-                case _:
-                    continue
 
             text += "\n\n"
             text += fragment.text

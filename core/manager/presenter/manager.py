@@ -35,7 +35,7 @@ from inspect import isclass
 from itertools import count
 from typing import Literal, Optional
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QUrl, Qt
 from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QFileDialog, QMessageBox, QMenu
 
@@ -163,12 +163,14 @@ def _load_from_dir(path: str) -> None:
         string_list.insert(0, path)
         main_widget.recent_list_model.setStringList(string_list)
 
-    sorted_chat_list = sorted(data_handler.get_chat_list(), key=lambda c: c.pinned, reverse=True)
+    chat_list = [(n, chat) for n, chat in enumerate(data_handler.get_chat_list())]
+    sorted_chat_list = sorted(chat_list, key=lambda c: c[1].pinned, reverse=True) # todo из за сортировки индекс может быть неверным
     main_widget.ui.chat_list_comboBox.blockSignals(True)
     main_widget.ui.chat_list_comboBox.clear()
-    for chat in sorted_chat_list:
+    for index, chat in sorted_chat_list:
         main_widget.ui.chat_list_comboBox.addItem(
-            f"📌{chat.title}" if chat.pinned else chat.title
+            f"📌{chat.title}" if chat.pinned else chat.title,
+            index
         )
     main_widget.ui.chat_list_comboBox.blockSignals(False)
     if not main_widget.ui.select_last_msg_btn.isEnabled() \
@@ -180,7 +182,7 @@ def _load_from_dir(path: str) -> None:
     data_handler.chat_stats_changed.connect(main_widget.update_stats_view)
 
 def _on_chat_changed():
-    chat_index = main_widget.ui.chat_list_comboBox.currentIndex()
+    chat_index = main_widget.ui.chat_list_comboBox.currentData(Qt.ItemDataRole.UserRole)
     try:
         data_handler.load_chat(chat_index)
         main_widget.chat_stats = data_handler.get_chat_stats()
@@ -206,19 +208,15 @@ def _on_select_last_msg():
         index = index - 1
 
         try:
-            for fragment in data_handler.get_message(index).fragments:
-                match fragment.type:
-                    case fragment.Type.REQUEST:
-                        text += f"<{lc.REQUEST}>"
-                    case fragment.Type.RESPONSE:
-                        text += f"<{lc.RESPONSE}>"
-                    case _:
-                        continue
-
-                text += "\n"
-                if fragment.text:
-                    text += fragment.text
-                text += 2 * "\n"
+            message = data_handler.get_message(index)
+            text += f"<{lc.REQUEST}>" if message.sender == message.Sender.USER else f"<{lc.RESPONSE}>"
+            for fragment in message.fragments:
+                if fragment.type == fragment.Type.BODY:
+                    text += "\n"
+                    if fragment.text:
+                        text += fragment.text
+                    text += 2 * "\n"
+                    break
         except Exception:
             text = lc.COULDNOT_GET_MESSAGE()
             text += 2*"\n"

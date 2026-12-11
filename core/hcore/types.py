@@ -25,9 +25,8 @@ class Message:
             REASONING = 0
             SEARCH = 1
             FILES = 2
-            REQUEST = 3
-            READING = 4
-            RESPONSE = 5
+            READING = 3
+            BODY = 4
 
         @dataclass
         class ReadSource:
@@ -54,7 +53,7 @@ class Message:
             token_usage: int = -1
             absolute_path: Optional[str] = None
 
-        type: Type = Type.REQUEST
+        type: Type = Type.BODY
         text: Optional[str] = None
         read_source: Optional[ReadSource] = None
         search_result: list[SearchResultItem] = field(default_factory=list)

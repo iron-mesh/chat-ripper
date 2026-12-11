@@ -13,11 +13,11 @@ class MyView(ChatViewBase):
         dt_format = '%d.%m.%Y %H:%M:%S'
         for fragment in message.fragments:
             match fragment.type:
-                case Message.Fragment.Type.REQUEST:
-                    text += f"<p class ='meta'>{lc.REQUEST_FROM} {message.inserted_datetime.strftime(dt_format)}</p>"
-                    text += f"<p>{fragment.text}</p>"
-                case Message.Fragment.Type.RESPONSE:
-                    text += f"<p class ='meta'>{lc.RESPONSE_FROM} {message.inserted_datetime.strftime(dt_format)}</p>"
+                case Message.Fragment.Type.BODY:
+                    if message.sender == Message.Sender.USER:
+                        text += f"<p class ='meta'>{lc.REQUEST_FROM} {message.inserted_datetime.strftime(dt_format)}</p>"
+                    else:
+                        text += f"<p class ='meta'>{lc.RESPONSE_FROM} {message.inserted_datetime.strftime(dt_format)}</p>"
                     text += f"<p>{fragment.text}</p>"
                 case Message.Fragment.Type.REASONING:
                     text += f"<details>\

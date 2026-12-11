@@ -37,85 +37,84 @@ from core.hcore.types import *
 from core.hcore.utils import word_count
 
 supported_export_format_version = 3
+__all__ = ["Calculator", "DeepseekDataHandler"]
 
-
-class _Calculator(QThread):
+class Calculator(QThread):
     chat_stats_changed = Signal()
 
-    def __init__(self, msg_thread: list[Message], chat_stats: ChatStats, parent = None):
+    def __init__(self, msg_thread: list[Message], chat_stats: ChatStats,
+                 count_chars: bool, count_words: bool, count_tokens: bool, parent = None):
         super().__init__(parent)
         self._message_thread = msg_thread
         self._chat_stats = chat_stats
-        self._is_interrupted = False
-
-    def interrupt(self):
-        self._is_interrupted = True
+        self._count_chars = count_chars
+        self._count_words = count_words
+        self._count_tokens = count_tokens
 
     def run(self):
-        self._is_interrupted = False
         stats = self._chat_stats
         stats.reset_signal_int_values(True)
 
         stats.thread_msg_count.value = len(self._message_thread)
         stats.thread_msg_count.status = SignalInt.Status.COMPLETED
 
-        do_count_chars = Config.calculate_chars.value
-        do_count_words = Config.calculate_words.value
-        do_count_tokens = Config.calculate_tokens.value
-        
+        do_count_chars = self._count_chars
+        do_count_words = self._count_words
+        do_count_tokens = self._count_tokens
+
         def set_status(status: SignalInt.Status):
             stats.msg_thread_files_token_count.value = status
             stats.msg_thread_files_size_bytes.value = status
             if do_count_chars:
                 stats.msg_thread_char_count_requests.status = status
                 stats.msg_thread_char_count_responses.status = status
-    
+
             if do_count_words:
                 stats.msg_thread_word_count_requests.status = status
                 stats.msg_thread_word_count_responses.status = status
-    
+
             if do_count_tokens:
                 stats.msg_thread_token_count_requests.status = status
                 stats.msg_thread_token_count_responses.status = status
-        
+
         if not any([do_count_chars, do_count_words, do_count_tokens]):
-            return 
-        
+            return
+
         set_status(SignalInt.Status.EVALUATION)
 
         self.chat_stats_changed.emit()
 
-        processing_fragment_types = {Message.Fragment.Type.REQUEST,
-                                     Message.Fragment.Type.RESPONSE,
+        processing_fragment_types = {Message.Fragment.Type.BODY,
                                      Message.Fragment.Type.FILES}
 
         for msg in self._message_thread:
-            if self._is_interrupted:
+            if self.isInterruptionRequested():
                 break
 
             for fragment in msg.fragments:
                 if fragment.type not in processing_fragment_types:
                     continue
 
-                if do_count_tokens:
-                    if fragment.type == Message.Fragment.Type.REQUEST:
-                        stats.msg_thread_token_count_requests.value += len(ds_token.encode(fragment.text))
-                    elif fragment.type == Message.Fragment.Type.RESPONSE:
-                        stats.msg_thread_token_count_responses.value += len(ds_token.encode(fragment.text))
+                if fragment.type == Message.Fragment.Type.BODY:
+                    if do_count_tokens:
+                        if msg.sender == Message.Sender.USER:
+                            stats.msg_thread_token_count_requests.value += len(ds_token.encode(fragment.text))
+                        else:
+                            stats.msg_thread_token_count_responses.value += len(ds_token.encode(fragment.text))
 
-                if do_count_words:
-                    if fragment.type == Message.Fragment.Type.REQUEST:
-                        stats.msg_thread_word_count_requests.value += word_count(fragment.text)
-                    elif fragment.type == Message.Fragment.Type.RESPONSE:
-                        stats.msg_thread_word_count_responses.value += word_count(fragment.text)
+                    if do_count_words:
+                        if msg.sender == Message.Sender.USER:
+                            stats.msg_thread_word_count_requests.value += word_count(fragment.text)
+                        else:
+                            stats.msg_thread_word_count_responses.value += word_count(fragment.text)
 
-                if do_count_chars:
-                    if fragment.type == Message.Fragment.Type.REQUEST:
-                        stats.msg_thread_char_count_requests.value += len(fragment.text)
-                    elif fragment.type == Message.Fragment.Type.RESPONSE:
-                        stats.msg_thread_char_count_responses.value += len(fragment.text)
+                    if do_count_chars:
+                        if msg.sender == Message.Sender.USER:
+                            stats.msg_thread_char_count_requests.value += len(fragment.text)
+                        else:
+                            stats.msg_thread_char_count_responses.value += len(fragment.text)
 
-                if fragment.type == Message.Fragment.Type.FILES:
+                elif fragment.type == Message.Fragment.Type.FILES:
                     for file in fragment.files:
                         stats.msg_thread_files_size_bytes.value += file.size
                         stats.msg_thread_files_token_count.value += file.token_usage
@@ -153,7 +152,7 @@ class DeepseekDataHandler(DataHandlerBase):
         self._chat_stats: Optional[ChatStats] = None
         self._current_chat_num: Optional[int] = None
         self._msg_thread: Optional[list[Message]] = None
-        self._calculator: Optional[_Calculator] = None
+        self._calculator: Optional[Calculator] = None
 
     def get_data_stats(self) -> DataStats:
         return DataStats(
@@ -196,8 +195,8 @@ class DeepseekDataHandler(DataHandlerBase):
         def decorator(func):
             @wraps(func)
             def wrapper(self, *args, **kwargs):
-                if thread_stopped and isinstance(self._calculator, _Calculator) and self._calculator.isRunning():
-                    self._calculator.interrupt()
+                if thread_stopped and isinstance(self._calculator, Calculator) and self._calculator.isRunning():
+                    self._calculator.requestInterruption()
                     self._calculator.wait()
                 if chat_loaded and self._chat is None:
                     raise ChatNotLoaded("No chat loaded!")
@@ -229,11 +228,8 @@ class DeepseekDataHandler(DataHandlerBase):
             res_fragment = Message.Fragment()
 
             match f["type"]:
-                case "REQUEST":
-                    res_fragment.type = res_fragment.Type.REQUEST
-                    res_fragment.text = f["content"]
-                case "RESPONSE":
-                    res_fragment.type = res_fragment.Type.RESPONSE
+                case "REQUEST" | "RESPONSE":
+                    res_fragment.type = res_fragment.Type.BODY
                     res_fragment.text = f["content"]
                 case "THINK":
                     res_fragment.type = res_fragment.Type.REASONING
@@ -287,7 +283,11 @@ class DeepseekDataHandler(DataHandlerBase):
         result.reverse()
         self._msg_thread = result
 
-        self._calculator = _Calculator(self._msg_thread, self._chat_stats)
+        self._calculator = Calculator(self._msg_thread, self._chat_stats,
+                        count_chars=Config.calculate_chars.value,
+                        count_words = Config.calculate_words.value,
+                        count_tokens = Config.calculate_tokens.value
+        )
         self._calculator.chat_stats_changed.connect(self.chat_stats_changed)
         self._calculator.finished.connect(self._on_calculation_finished)
         self._calculator.start()
