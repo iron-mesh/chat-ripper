@@ -164,7 +164,7 @@ def _load_from_dir(path: str) -> None:
         main_widget.recent_list_model.setStringList(string_list)
 
     chat_list = [(n, chat) for n, chat in enumerate(data_handler.get_chat_list())]
-    sorted_chat_list = sorted(chat_list, key=lambda c: c[1].pinned, reverse=True) # todo из за сортировки индекс может быть неверным
+    sorted_chat_list = sorted(chat_list, key=lambda c: c[1].pinned, reverse=True)
     main_widget.ui.chat_list_comboBox.blockSignals(True)
     main_widget.ui.chat_list_comboBox.clear()
     for index, chat in sorted_chat_list:
