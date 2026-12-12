@@ -3,7 +3,7 @@
   "description": "Assistant for extracting chats from exported data of famous LLM chatbots",
   "project_page_url": "https://translate.google.com/translate?sl=ru&tl=en&u=https://wiki.ironmesh.ru/products:pyrog-plugins:chat-ripper:main",
   "manual_url": "https://translate.google.com/translate?sl=ru&tl=en&u=https://wiki.ironmesh.ru/products:pyrog-plugins:chat-ripper:manual:main",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "init_release_date": "",
   "update_date": "2026-12-12",
   "changelog_url": "https://translate.google.com/translate?sl=ru&tl=en&u=https://wiki.ironmesh.ru/products:pyrog-plugins:chat-ripper:changelogs:ver1-1",
