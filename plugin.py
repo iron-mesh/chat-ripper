@@ -21,7 +21,6 @@ class MyPlugin(Plugin):
                 raise
             finally:
                 sys.path.remove(Helper().plugin_dir_abspath())
-                print("finally сработал")
             return result
 
         return wrapper

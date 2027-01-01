@@ -68,7 +68,7 @@ from core.manager.view import langconsts as lc
 def _on_load_data(req_type: MainWidget.LoadRequest):
     global main_widget, temp_directory
 
-    data_dir_path = ""
+    data_path = ""
 
     if req_type == MainWidget.LoadRequest.ZIP_ARCHIVE:
         archive_path = QFileDialog.getOpenFileName(parent=main_widget,
@@ -117,17 +117,21 @@ def _on_load_data(req_type: MainWidget.LoadRequest):
                                 f"{lc.CANNOT_UNPACK_ARCHIVE}!")
             shutil.rmtree(unpacking_folder_path, ignore_errors=True)
             return
-        data_dir_path = unpacking_folder_path
+        data_path = unpacking_folder_path
 
     elif req_type == MainWidget.LoadRequest.DIRECTORY:
-        data_dir_path = QFileDialog.getExistingDirectory(parent=main_widget,
-                                                         caption=lc.SELECT_EXISTING_FOLDER())
+        data_path = QFileDialog.getExistingDirectory(parent=main_widget,
+                                                     caption=lc.SELECT_EXISTING_FOLDER())
+    elif req_type == MainWidget.LoadRequest.FILE:
+        data_path = QFileDialog.getOpenFileName(parent=main_widget,
+                                                caption=lc.SELECT_EXISTING_FOLDER(),
+                                                filter=f"{lc.ANY_FILE} (*)")[0]
 
-    if data_dir_path:
-        _load_from_dir(data_dir_path)
+    if data_path:
+        _load_from(data_path)
 
 
-def _load_from_dir(path: str) -> None:
+def _load_from(path: str) -> None:
     if not os.path.exists(path):
         QMessageBox.warning(main_widget,
                             f"{lc.ERROR}!",
@@ -140,9 +144,14 @@ def _load_from_dir(path: str) -> None:
         data_handler.deleteLater()
         data_handler = None
 
+    is_path_to_file = os.path.isfile(path)
+    is_path_to_dir = os.path.isdir(path)
+
     for handler in all_handlers:
         try:
-            data_handler = handler(path)
+            if (is_path_to_dir and handler.convention.accept_dir) or \
+                (is_path_to_file and handler.convention.accept_file):
+                data_handler = handler(path)
         except WrongDataVersion as exc:
             QMessageBox.warning(main_widget,
                                 f"{lc.ERROR}!",
@@ -456,7 +465,7 @@ helper.app_closing.connect(_on_cleanup)
 helper.plugin_deactivating.connect(_on_cleanup)
 main_widget.ui.view_options_comboBox.currentIndexChanged.connect(_on_output_selected_message_chain)
 main_widget.load_requested.connect(_on_load_data)
-main_widget.recent_requested.connect(_load_from_dir)
+main_widget.recent_requested.connect(_load_from)
 main_widget.ui.chat_list_comboBox.currentIndexChanged.connect(_on_chat_changed)
 main_widget.ui.select_last_msg_btn.clicked.connect(_on_select_last_msg)
 main_widget.ui.update_fragments_btn.clicked.connect(_on_update_slicing_fragments)

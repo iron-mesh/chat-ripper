@@ -1,6 +1,6 @@
 from typing import Optional
 from PySide6.QtCore import QObject, Signal
-from core.hcore.types import ChatInfo, DataStats, ChatStats, Message
+from core.hcore.types import ChatInfo, DataStats, ChatStats, Message, ProviderConvention
 
 
 class DataHandlerBase( QObject):
@@ -15,6 +15,7 @@ class DataHandlerBase( QObject):
     """
 
     chat_stats_changed = Signal()
+    convention = ProviderConvention()
 
     def __init__(self, data_path: str) -> None:
         """

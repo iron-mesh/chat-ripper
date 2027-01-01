@@ -47,6 +47,7 @@ TOTAL_TOKENS_OF_MSG_THREAD = LangConstant("ui", "Total tokens of message thread"
 CALCULATING = LangConstant("ui", "Calculating")
 TOTAL = LangConstant("ui", "Total")
 TOKENS = LangConstant("ui", "Tokens")
+SOURCE = LangConstant("ui", "Source")
 CHARACTERS = LangConstant("ui", "Characters")
 WORDS = LangConstant("ui", "Words")
 DETAILS_OF_SELECTED_CHAT = LangConstant("ui", "Details of selected chat")
@@ -55,6 +56,8 @@ MESSAGE_THREAD = LangConstant("ui", "Message thread")
 CANNOT_LOAD_SOURCE_DATA = LangConstant("ui", "Cannot load source data")
 FROM_ZIP_ARCHIVE = LangConstant("ui", "From zip archive")
 FROM_DIRECTORY = LangConstant("ui", "From directory")
+FROM_FILE = LangConstant("ui", "From file")
+ANY_FILE = LangConstant("ui", "Any file")
 NO_RECENTS = LangConstant("ui", "No recents")
 FOLDER_FOR_UNPACKS_NOT_SPECIFIED_OR_EXIST = LangConstant(
     "ui", "Folder for unpacked archives isn't specified or does not exist. Check plugin settings."

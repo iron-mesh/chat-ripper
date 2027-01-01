@@ -55,27 +55,29 @@ class Calculator(QThread):
         stats = self._chat_stats
         stats.reset_signal_int_values(True)
 
-        stats.thread_msg_count.value = len(self._message_thread)
-        stats.thread_msg_count.status = SignalInt.Status.COMPLETED
+        with stats.mutex_locker():
+            stats.thread_msg_count.value = len(self._message_thread)
+            stats.thread_msg_count.status = SignalInt.Status.COMPLETED
 
         do_count_chars = self._count_chars
         do_count_words = self._count_words
         do_count_tokens = self._count_tokens
 
         def set_status(status: SignalInt.Status):
-            stats.msg_thread_files_token_count.value = status
-            stats.msg_thread_files_size_bytes.value = status
-            if do_count_chars:
-                stats.msg_thread_char_count_requests.status = status
-                stats.msg_thread_char_count_responses.status = status
+            with stats.mutex_locker():
+                stats.msg_thread_files_token_count.value = status
+                stats.msg_thread_files_size_bytes.value = status
+                if do_count_chars:
+                    stats.msg_thread_char_count_requests.status = status
+                    stats.msg_thread_char_count_responses.status = status
 
-            if do_count_words:
-                stats.msg_thread_word_count_requests.status = status
-                stats.msg_thread_word_count_responses.status = status
+                if do_count_words:
+                    stats.msg_thread_word_count_requests.status = status
+                    stats.msg_thread_word_count_responses.status = status
 
-            if do_count_tokens:
-                stats.msg_thread_token_count_requests.status = status
-                stats.msg_thread_token_count_responses.status = status
+                if do_count_tokens:
+                    stats.msg_thread_token_count_requests.status = status
+                    stats.msg_thread_token_count_responses.status = status
 
         if not any([do_count_chars, do_count_words, do_count_tokens]):
             return
@@ -95,29 +97,30 @@ class Calculator(QThread):
                 if fragment.type not in processing_fragment_types:
                     continue
 
-                if fragment.type == Message.Fragment.Type.BODY:
-                    if do_count_tokens:
-                        if msg.sender == Message.Sender.USER:
-                            stats.msg_thread_token_count_requests.value += len(ds_token.encode(fragment.text))
-                        else:
-                            stats.msg_thread_token_count_responses.value += len(ds_token.encode(fragment.text))
+                with stats.mutex_locker():
+                    if fragment.type == Message.Fragment.Type.BODY:
+                        if do_count_tokens:
+                            if msg.sender == Message.Sender.USER:
+                                stats.msg_thread_token_count_requests.value += len(ds_token.encode(fragment.text))
+                            else:
+                                stats.msg_thread_token_count_responses.value += len(ds_token.encode(fragment.text))
 
-                    if do_count_words:
-                        if msg.sender == Message.Sender.USER:
-                            stats.msg_thread_word_count_requests.value += word_count(fragment.text)
-                        else:
-                            stats.msg_thread_word_count_responses.value += word_count(fragment.text)
+                        if do_count_words:
+                            if msg.sender == Message.Sender.USER:
+                                stats.msg_thread_word_count_requests.value += word_count(fragment.text)
+                            else:
+                                stats.msg_thread_word_count_responses.value += word_count(fragment.text)
 
-                    if do_count_chars:
-                        if msg.sender == Message.Sender.USER:
-                            stats.msg_thread_char_count_requests.value += len(fragment.text)
-                        else:
-                            stats.msg_thread_char_count_responses.value += len(fragment.text)
+                        if do_count_chars:
+                            if msg.sender == Message.Sender.USER:
+                                stats.msg_thread_char_count_requests.value += len(fragment.text)
+                            else:
+                                stats.msg_thread_char_count_responses.value += len(fragment.text)
 
-                elif fragment.type == Message.Fragment.Type.FILES:
-                    for file in fragment.files:
-                        stats.msg_thread_files_size_bytes.value += file.size
-                        stats.msg_thread_files_token_count.value += file.token_usage
+                    elif fragment.type == Message.Fragment.Type.FILES:
+                        for file in fragment.files:
+                            stats.msg_thread_files_size_bytes.value += file.size
+                            stats.msg_thread_files_token_count.value += file.token_usage
 
         set_status(SignalInt.Status.COMPLETED)
         self.chat_stats_changed.emit()

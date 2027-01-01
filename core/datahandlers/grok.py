@@ -34,27 +34,36 @@ from core.datahandlers.deepseek import Calculator
 
 
 class GrokDataHandler(DataHandlerBase):
-    _provider_name = "Grok"
+    convention = ProviderConvention(
+        accept_dir=True,
+        accept_file=True
+    )
 
     def __init__(self, data_path: str) -> None:
         super().__init__(data_path)
 
-        schema = {'prod-grok-backend.json', 'prod-mc-auth-mgmt-api.json', 'prod-mc-billing.json'}
-        data_detected = False
-        target_dirpath = ""
-
         try:
-            for dirpath, dirnames, filenames in os.walk(data_path):
-                if schema.issubset(set(filenames)):
-                    data_detected = True
-                    target_dirpath = dirpath
-                    break
+            target_filepath = ""
+            if os.path.isdir(data_path):
+                data_detected = False
+                dir_schema = {'prod-grok-backend.json', 'prod-mc-auth-mgmt-api.json', 'prod-mc-billing.json'}
 
-            if not data_detected:
-                raise RuntimeError("Required files not found!")
+                for dirpath, dirnames, filenames in os.walk(data_path):
+                    if dir_schema.issubset(set(filenames)):
+                        data_detected = True
+                        target_filepath = os.path.join(dirpath, 'prod-grok-backend.json')
+                        break
 
-            with open(os.path.join(target_dirpath, 'prod-grok-backend.json'), 'r', encoding="utf-8") as f:
-                self._conversations = json.load(f)["conversations"]
+                if not data_detected:
+                    raise RuntimeError("Required files not found!")
+            else:
+                target_filepath = data_path
+
+            with open(target_filepath, 'r', encoding="utf-8") as f:
+                data = json.load(f)
+                if set(data.keys()) != {"conversations", "projects", "tasks", "media_posts"}:
+                    raise RuntimeError(f"File {target_filepath} does not contain valid data")
+                self._conversations = data["conversations"]
 
         except Exception as e:
             raise LoadingError(f"Cannot load data from [{data_path}]") from e
@@ -69,7 +78,7 @@ class GrokDataHandler(DataHandlerBase):
         return DataStats(
             path = self._source_dir_path,
             chat_count=len(self._conversations),
-            provider=self._provider_name
+            provider="Grok"
         )
 
     def get_chat_list(self) -> list[ChatInfo]:

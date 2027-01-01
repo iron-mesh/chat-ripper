@@ -3,7 +3,10 @@ from datetime import datetime
 from enum import Enum, IntEnum
 from typing import Callable, Optional, Any
 
-__all__ = ["DataStats", "Message", "ChatStats", "ChatInfo", "SignalInt"]
+__all__ = ["DataStats", "Message", "ChatStats", "ChatInfo", "SignalInt", "ProviderConvention"]
+
+from PySide6.QtCore import QMutex, QMutexLocker
+
 
 @dataclass
 class DataStats:
@@ -120,23 +123,30 @@ class ChatStats(BaseData):
     pinned: Optional[bool] = None
 
     def reset_signal_int_values(self, hide_values = False):
-        for f in fields(self):
-            attr = getattr(self, f.name)
-            if isinstance(attr, SignalInt):
-                attr.value = 0
-                if hide_values:
-                    attr.status = SignalInt.Status.HIDDEN
+        with self.mutex_locker():
+            for f in fields(self):
+                attr = getattr(self, f.name)
+                if isinstance(attr, SignalInt):
+                    attr.value = 0
+                    if hide_values:
+                        attr.status = SignalInt.Status.HIDDEN
 
     def __post_init__(self):
         super().__post_init__()
+        self._mutex = QMutex()
         for f in fields(self):
             if isinstance(getattr(self, f.name), BaseData):
                 getattr(self, f.name).set_attr_changed_handler(self.exec_attr_changed_handler)
 
+    def mutex_locker(self) -> QMutexLocker:
+        return QMutexLocker(self._mutex)
 
 @dataclass
 class ChatInfo:
     title: str = ""
     pinned: bool = False
 
-
+@dataclass
+class ProviderConvention:
+    accept_file: bool = False
+    accept_dir: bool = True

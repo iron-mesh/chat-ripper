@@ -26,11 +26,11 @@ import inspect
 import os
 import sys
 from inspect import isclass
-
+from core.hcore import DataHandlerBase
 
 __all__ = ["all_handlers"]
 
-all_handlers = []
+all_handlers: list[DataHandlerBase] = []
 handlers_modules_dir_path = str(os.path.dirname(__file__))
 
 sys.path.insert(1, handlers_modules_dir_path)
